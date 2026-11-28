@@ -1,5 +1,4 @@
-mod dev "justfile-dev.just"
-mod assets "justfile-assets.just"
+mod content
 
 _default:
     just --choose
@@ -11,13 +10,36 @@ build:
 preview:
     pnpm exec astro preview --host 0.0.0.0
 
-build-clean:
-    rm -rf dist*
-    just build
+clean:
+    rm -rf dist* .astro
 
-build-deploy: build-clean
+build-deploy: clean build
     cp package.json dist/package.json
     cd dist && pnpm install --prod && tar -czf ../dist.tar.gz .
 
-deploy:
-    uv run site-deploy
+init:
+    cp -av /workspace/content/deploy/ /home/node/.ssh
+    chmod 0600 /home/node/.ssh/key
+    test -d node_modules || pnpm install
+    pnpm exec astro telemetry disable
+    uv sync
+
+dev:
+    pnpm exec astro dev --host 0.0.0.0
+
+dev-kill:
+    pnpm exec astro dev stop
+
+check:
+    pnpm exec astro check
+
+assets-archive:
+    uv run site-assets-archive
+
+[confirm("overwrite assets?")]
+assets-unarchive:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    archive=$(find . -type f -name "assets-*.tar.gz" -print0 | fzf --read0)
+    tar -xvzf "$archive"
+    rm "$archive"

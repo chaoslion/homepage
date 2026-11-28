@@ -23,7 +23,7 @@ export const collections = {
     loader: glob({
       pattern: `[0-9][0-9][0-9][0-9]/[0-9][0-9]-[0-9][0-9]-*/${postsIndexFilename}`,
       retainBody: true,
-      base: `${import.meta.env.CUSTOM_CONTENT_PATH}/blog/posts`,
+      base: `${import.meta.env.CUSTOM_CONTENT_PATH}/blog`,
       // generate id by flatten the path
       generateId: (options): string => {
         const postId: string = options.entry

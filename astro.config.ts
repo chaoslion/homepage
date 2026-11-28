@@ -22,7 +22,7 @@ const workspacePaths: Record<string, string> = {
   content: path.resolve(process.cwd(), 'content'),
 };
 
-const contentBlogPostsPath = `${workspacePaths.content}/blog/posts`;
+const contentBlogPostsPath = `${workspacePaths.content}/blog`;
 const contentBlogPostsImagesDirectory = 'assets';
 
 const isDev = process.env.NODE_ENV === 'development';

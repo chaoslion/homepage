@@ -15,8 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-site-assets = "content.cli.site_assets:main"
-site-deploy = "content.cli.site_deploy:main"
+site-assets-archive = "content.archive:main"
 
 [tool.pyright]
 typeCheckingMode = "standard"
@@ -29,6 +28,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
-dev = [
-    "tuna>=0.5.15",
-]
+dev = ["tuna>=0.5.15"]
