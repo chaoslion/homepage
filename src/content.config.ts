@@ -22,7 +22,6 @@ export const collections = {
   'blog-posts': defineCollection({
     loader: glob({
       pattern: `[0-9][0-9][0-9][0-9]/[0-9][0-9]-[0-9][0-9]-*/${postsIndexFilename}`,
-      deferRender: true,
       retainBody: true,
       base: `${import.meta.env.CUSTOM_CONTENT_PATH}/blog/posts`,
       // generate id by flatten the path

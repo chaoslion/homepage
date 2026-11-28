@@ -12,9 +12,11 @@ import string from '@poppinss/string';
 import getReadingTime from 'reading-time';
 
 import { isHrefFile, replaceHrefFile } from '#/lib/anchor';
+import { toImagePreview } from '#/lib/helper';
 import {
   type BlogPostContent,
   type CategoriesCollectionItem,
+  type PostPreview,
   type PostsCollectionItem,
   type ResourceCollectionItem,
   type SeriesCollectionItem,
@@ -27,15 +29,6 @@ const postCoverImagesFallback = import.meta.glob<ImageMetadata>(
   '#/assets/unsplash/*.jpg',
   { import: 'default' },
 );
-
-let blogPostCollectionMap: Map<string, PostsCollectionItem> | null = null;
-
-const PostBodyReadingTimeStripRegex = [
-  // code blocks
-  /^```(\w*)\r?\n([\s\S]*?)\r?\n```$/gm,
-  // math inline
-  /(?<!\\)\$((?:\\\$|[^$\n])+?)(?<!\\)\$/,
-];
 
 function getResourceCollectionItem(
   i: CollectionEntry<'blog-resources'>,
@@ -136,159 +129,198 @@ export async function getTagsCollection(): Promise<TagsCollectionItem[]> {
     .map(getTagsCollectionItem);
 }
 
+class ResourcesUsageError extends Error {
+  constructor(file: string, line: number, column: number, message: string) {
+    super(`${file}:${line}:${column} ${message}`);
+  }
+}
+
 async function renderBlogPostCollection(
   item: CollectionEntry<'blog-posts'>,
 ): Promise<BlogPostContent> {
   const postArtifact = await render(item);
-  const blogPluginData: BlogPluginData | undefined = postArtifact
-    .remarkPluginFrontmatter[BlogPluginDataKey] as BlogPluginData | undefined;
+  const blogPluginData: BlogPluginData = postArtifact.remarkPluginFrontmatter[
+    BlogPluginDataKey
+  ] as BlogPluginData;
 
-  const hashProduced = new Set<string>(blogPluginData?.hashProduced ?? []);
-
-  // an inline URL that is also a resource must use res:// instead
+  const postFile = item.filePath ? path.resolve(item.filePath) : item.id;
+  // check: an inline URL that is also a resource must use res:// instead
   const normalizeHref = (href: string) => href.replace(/\/+$/, '');
+  const resources = [...(await getResourcesCollection()).values()];
   const resourceIdByHref = new Map(
-    [...(await getResourcesCollection()).values()].map((r) => [
-      normalizeHref(r.href),
-      r.id,
-    ]),
+    resources.map((r) => [normalizeHref(r.href), r.id]),
   );
-  for (const href of Object.keys(blogPluginData?.externalLinksConsumed ?? {})) {
+  for (const [href, location] of Object.entries(
+    blogPluginData.externalLinksConsumedFirst,
+  )) {
     const resourceId = resourceIdByHref.get(normalizeHref(href));
     if (resourceId) {
-      throw new Error(
-        `${item.id}: ${href} is in resources.yaml, use res://${resourceId}`,
+      throw new ResourcesUsageError(
+        postFile,
+        location.line,
+        location.column,
+        `${href} is in resources.yaml, use res://${resourceId}`,
       );
+    }
+  }
+
+  // check: resources used before they are linked
+  const labelMatchers = resources
+    .filter((r) => r.label.trim().length > 0)
+    .toSorted((l, r) => r.label.length - l.label.length)
+    .map((r) => ({
+      resource: r,
+      re: new RegExp(
+        `(?<![\\p{L}\\p{N}])${RegExp.escape(r.label)}(?![\\p{L}\\p{N}])`,
+        'gu',
+      ),
+    }));
+  for (const block of blogPluginData.rawParagraphBlocks) {
+    let remaining = block.text;
+    for (const { resource, re } of labelMatchers) {
+      remaining = remaining.replace(re, (match) => {
+        const link = blogPluginData.resourceConsumedFirst[resource.id];
+        const linkedBefore =
+          link &&
+          (link.line < block.line ||
+            (link.line === block.line && link.column < block.column));
+        if (!linkedBefore) {
+          const linkedLater = link
+            ? ` ${postFile}:${link.line}:${link.column}`
+            : '';
+          throw new ResourcesUsageError(
+            postFile,
+            block.line,
+            block.column,
+            `"${match}" in prose before${link ? '' : ' any'} res:// link${linkedLater}`,
+          );
+        }
+        return '\0'.repeat(match.length);
+      });
     }
   }
 
   return {
     artifact: postArtifact,
-    resourcesConsumed: blogPluginData?.resourcesConsumed ?? [],
-    externalLinksConsumed: blogPluginData?.externalLinksConsumed ?? {},
-    hashProduced: hashProduced,
+    externalLinksConsumed: blogPluginData.externalLinksConsumed,
+    resourcesConsumed: blogPluginData.resourcesConsumed,
   };
 }
 
-export async function getBlogPostsCollection(): Promise<
-  Map<string, PostsCollectionItem>
-> {
-  if (!blogPostCollectionMap) {
-    blogPostCollectionMap = new Map<string, PostsCollectionItem>();
-    const categoriesCollection = await getCategoriesCollection();
-    const coversFallback = await Promise.all(
-      Object.entries(postCoverImagesFallback).map(async ([p, loader]) => ({
-        path: p,
-        image: await loader(),
-      })),
-    );
+export function getBlogPostHref(id: string): string {
+  return `/posts/${id}`;
+}
 
-    const coversFallbackByCategory: Record<
-      string,
-      { index: number; covers: ImageMetadata[] }
-    > = Object.fromEntries(
-      categoriesCollection.map((category) => [
-        category.id,
-        {
-          index: 0,
-          covers: coversFallback
-            .filter(({ path: imagePath }) =>
-              path.basename(imagePath).startsWith(category.id),
-            )
-            .map(({ image }) => image),
-        },
-      ]),
-    );
+export async function getBlogPostsCollection(): Promise<PostsCollectionItem[]> {
+  const collection: PostsCollectionItem[] = [];
+  const categoriesCollection = await getCategoriesCollection();
+  const coversFallback = await Promise.all(
+    Object.entries(postCoverImagesFallback).map(async ([p, loader]) => ({
+      path: p,
+      image: await loader(),
+    })),
+  );
 
-    for (const item of await getCollection('blog-posts')) {
-      const [postDateYear, postDateMonth, postDateDay] = item.id.split('-', 3);
+  const coversFallbackByCategory: Record<
+    string,
+    { index: number; covers: ImageMetadata[] }
+  > = Object.fromEntries(
+    categoriesCollection.map((category) => [
+      category.id,
+      {
+        index: 0,
+        covers: coversFallback
+          .filter(({ path: imagePath }) =>
+            path.basename(imagePath).startsWith(category.id),
+          )
+          .map(({ image }) => image),
+      },
+    ]),
+  );
 
-      const postDate = new Date(
-        `${postDateYear}-${postDateMonth}-${postDateDay}T13:37:24`,
-      );
+  for (const item of await getCollection('blog-posts')) {
+    const [postDateYear, postDateMonth, postDateDay] = item.id.split('-', 3);
+    const postIdTimestampPrefix = `${postDateYear}-${postDateMonth}-${postDateDay}`;
+    const postIdTimestampPrefixLength = `${postIdTimestampPrefix}-`.length;
 
-      const categoryCollectionItem = await getEntry(item.data.category);
-      if (categoryCollectionItem === undefined) {
-        throw new Error(`Category not found: ${item.data.category.id}`);
-      }
-      const taxCategory = getCategoriesCollectionItem(categoryCollectionItem);
+    const postDate = new Date(`${postIdTimestampPrefix}T13:37:00`);
 
-      const tagsCollectinItem = await getEntries(item.data.tags);
-      tagsCollectinItem.forEach((tag, index) => {
-        if (tag === undefined) {
-          throw new Error(`Tag not found: ${item.data.tags[index].id}`);
-        }
-      });
-      const taxTags = tagsCollectinItem.map(getTagsCollectionItem);
-
-      let taxSeries: SeriesCollectionItem | undefined;
-      if (item.data.series) {
-        const seriesCollectionItem = await getEntry(item.data.series);
-        if (seriesCollectionItem === undefined) {
-          throw new Error(`Series not found: ${item.data.series.id}`);
-        }
-        taxSeries = getSeriesCollectionItem(seriesCollectionItem);
-      }
-
-      // get next cover by category id, round robin
-      const categoryCoversFallbackIndex =
-        coversFallbackByCategory[taxCategory.id].index;
-      const categoryCoversFallback =
-        coversFallbackByCategory[taxCategory.id].covers[
-          categoryCoversFallbackIndex
-        ];
-      coversFallbackByCategory[taxCategory.id].index =
-        (categoryCoversFallbackIndex + 1) %
-        coversFallbackByCategory[taxCategory.id].covers.length;
-      // force 2/1 ratio
-      const coverWidth = Math.ceil(siteConfig.posts.previewCoverWidth / 2) * 2;
-      const coverImage = await getImage({
-        src: item.data.cover ?? categoryCoversFallback,
-        format: 'webp',
-        width: coverWidth,
-        height: coverWidth / 2,
-        fit: 'cover',
-      });
-
-      // strip code blocks for reading time calculation
-      const body = PostBodyReadingTimeStripRegex.reduce(
-        (currentText, pattern) => {
-          return currentText.replace(pattern, '');
-        },
-        item.body ?? '',
-      );
-
-      blogPostCollectionMap.set(item.id, {
-        category: taxCategory,
-        content: async () => renderBlogPostCollection(item),
-        cover: coverImage,
-        date: postDate,
-        dateFinal: item.data.date ?? postDate,
-        href: `/posts/${item.id}`,
-        id: item.id,
-        isLegacy: postDate < siteConfig.posts.legacyCutoff,
-        isUpdated: item.data.date !== undefined,
-        readingTime: getReadingTime(body, {
-          wordsPerMinute: siteConfig.posts.readingSpeedAverage,
-        }),
-        series: taxSeries,
-        slug: item.id,
-        slugName: item.id.slice(11),
-        sticky: item.data.sticky,
-        summary: item.data.summary,
-        summaryShort: string.excerpt(
-          item.data.summary,
-          siteConfig.posts.maxSummary,
-          {
-            completeWords: true,
-          },
-        ),
-        tags: taxTags,
-        title: item.data.title,
-      });
+    const categoryCollectionItem = await getEntry(item.data.category);
+    if (categoryCollectionItem === undefined) {
+      throw new Error(`Category not found: ${item.data.category.id}`);
     }
+    const taxCategory = getCategoriesCollectionItem(categoryCollectionItem);
+
+    const tagsCollectinItem = await getEntries(item.data.tags);
+    tagsCollectinItem.forEach((tag, index) => {
+      if (tag === undefined) {
+        throw new Error(`Tag not found: ${item.data.tags[index].id}`);
+      }
+    });
+    const taxTags = tagsCollectinItem.map(getTagsCollectionItem);
+
+    let taxSeries: SeriesCollectionItem | undefined;
+    if (item.data.series) {
+      const seriesCollectionItem = await getEntry(item.data.series);
+      if (seriesCollectionItem === undefined) {
+        throw new Error(`Series not found: ${item.data.series.id}`);
+      }
+      taxSeries = getSeriesCollectionItem(seriesCollectionItem);
+    }
+
+    // get next cover by category id, round robin
+    const categoryCoversFallbackIndex =
+      coversFallbackByCategory[taxCategory.id].index;
+    const categoryCoversFallback =
+      coversFallbackByCategory[taxCategory.id].covers[
+        categoryCoversFallbackIndex
+      ];
+    coversFallbackByCategory[taxCategory.id].index =
+      (categoryCoversFallbackIndex + 1) %
+      coversFallbackByCategory[taxCategory.id].covers.length;
+    // force 2/1 ratio
+    const coverWidth = Math.ceil(siteConfig.posts.previewCoverWidth / 2) * 2;
+    const coverImage = await getImage({
+      src: item.data.cover ?? categoryCoversFallback,
+      format: 'webp',
+      width: coverWidth,
+      height: coverWidth / 2,
+      fit: 'cover',
+    });
+
+    collection.push({
+      content: () => renderBlogPostCollection(item),
+      category: taxCategory,
+      cover: coverImage,
+      date: postDate,
+      dateFinal: item.data.date ?? postDate,
+      href: getBlogPostHref(item.id),
+      id: item.id,
+      isLegacy: postDate < siteConfig.posts.legacyCutoff,
+      isUpdated: item.data.date !== undefined,
+      readingTime:
+        item.body !== undefined
+          ? getReadingTime(item.body, {
+              wordsPerMinute: siteConfig.posts.readingSpeedAverage,
+            })
+          : undefined,
+      series: taxSeries,
+      slug: item.id,
+      slugName: item.id.slice(postIdTimestampPrefixLength),
+      sticky: item.data.sticky,
+      summary: item.data.summary,
+      summaryShort: string.excerpt(
+        item.data.summary,
+        siteConfig.posts.maxSummary,
+        {
+          completeWords: true,
+        },
+      ),
+      tags: taxTags,
+      title: item.data.title,
+    });
   }
-  return blogPostCollectionMap;
+  return collection;
 }
 
 export async function getBlogPostsCollectionSorted(
@@ -296,24 +328,62 @@ export async function getBlogPostsCollectionSorted(
   limit?: number,
 ): Promise<PostsCollectionItem[]> {
   const collection = await getBlogPostsCollection();
-  const collectionItems: PostsCollectionItem[] = [...collection]
-    .map(([_, item]) => item)
-    .toSorted((l, r) => {
-      // compare dates
-      const dateDiff =
-        (newestFirst ?? true)
-          ? r.date.getTime() - l.date.getTime()
-          : l.date.getTime() - r.date.getTime();
-      if (dateDiff !== 0) {
-        return dateDiff;
-      }
-      // compare titles
-      return l.title.localeCompare(r.title);
-    });
+  const collectionItems: PostsCollectionItem[] = collection.toSorted((l, r) => {
+    // compare dates
+    const dateDiff =
+      (newestFirst ?? true)
+        ? r.date.getTime() - l.date.getTime()
+        : l.date.getTime() - r.date.getTime();
+    if (dateDiff !== 0) {
+      return dateDiff;
+    }
+    // compare titles
+    return l.title.localeCompare(r.title);
+  });
   if (limit !== undefined) {
     return collectionItems.slice(0, limit);
   }
   return collectionItems;
+}
+
+export function toPostPreview(post: PostsCollectionItem): PostPreview {
+  return {
+    category: {
+      href: post.category.href,
+      icon: post.category.icon,
+      title: post.category.title,
+    },
+    cover: toImagePreview(post.cover),
+    date: post.date,
+    dateFinal: post.dateFinal,
+    href: post.href,
+    isLegacy: post.isLegacy,
+    isUpdated: post.isUpdated,
+    readingTime: post.readingTime?.text,
+    series: post.series && {
+      href: post.series.href,
+      title: post.series.title,
+    },
+    slug: post.slug,
+    summary: post.summary,
+    tags: post.tags.map(({ href, title }) => ({ href, title })),
+    title: post.title,
+  };
+}
+
+// consecutive non-sticky posts of the same series form one group
+export function groupPostsBySeriesBurst(
+  posts: PostsCollectionItem[],
+): PostsCollectionItem[][] {
+  const result: PostsCollectionItem[][] = [];
+  for (const post of posts.filter((post) => !post.sticky)) {
+    const prev = result.at(-1);
+    const sameSeries =
+      !!post.series && prev?.[0]!.series?.id === post.series.id;
+    if (sameSeries) prev!.push(post);
+    else result.push([post]);
+  }
+  return result;
 }
 
 export function getPostsRelatedCollection(

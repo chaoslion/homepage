@@ -2,11 +2,11 @@
 import type { Page, PaginateFunction } from 'astro';
 
 import PostsPreviewGrid from '#/components/blocks/PostsPreviewGrid.svelte';
-import { HeadingFancy } from '#/components/ui';
 import {
   filterPostsCollectionBySeries,
   getBlogPostsCollectionSorted,
   getSeriesCollection,
+  toPostPreview,
 } from '#/data/blog';
 import LayoutPaginate from '#/layouts/Paginate.astro';
 import { singularOrPlural } from '#/lib/helper';
@@ -63,5 +63,5 @@ const { name: _name } = Astro.params as Params;
   href={seriesItem.href}
   paginatePage={page}
 >
-  <PostsPreviewGrid client:load posts={page.data} />
+  <PostsPreviewGrid client:load posts={page.data.map(toPostPreview)} />
 </LayoutPaginate>

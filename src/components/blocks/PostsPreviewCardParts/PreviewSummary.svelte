@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
 
   interface Props {
-    post: PostsCollectionItem;
+    post: PostPreview;
   }
 
   let { post }: Props = $props();

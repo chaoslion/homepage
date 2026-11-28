@@ -45,20 +45,19 @@ export interface CategoriesCollectionPosts {
 }
 
 export interface TagsCollectionPosts {
-  tag: TagsCollectionItem;
   posts: number;
+  tag: TagsCollectionItem;
 }
 
 export interface SeriesCollectionPosts {
-  series: SeriesCollectionItem;
   posts: number;
+  series: SeriesCollectionItem;
 }
 
 export interface BlogPostContent {
   artifact: RenderResult;
-  resourcesConsumed: string[];
   externalLinksConsumed: Record<string, string>;
-  hashProduced: Set<string>;
+  resourcesConsumed: string[];
 }
 
 export interface PostsCollectionItem {
@@ -71,7 +70,7 @@ export interface PostsCollectionItem {
   id: string;
   isLegacy: boolean;
   isUpdated: boolean;
-  readingTime: ReadTimeResults;
+  readingTime?: ReadTimeResults;
   series?: SeriesCollectionItem;
   slug: string;
   slugName: string;
@@ -81,3 +80,27 @@ export interface PostsCollectionItem {
   title: string;
   sticky: boolean;
 }
+
+export type ImagePreview = {
+  src: string;
+  srcSet: { attribute: string };
+  attributes: Record<string, any>;
+};
+
+export interface PostPreview {
+  category: Pick<CategoriesCollectionItem, 'href' | 'icon' | 'title'>;
+  cover: ImagePreview;
+  date: Date;
+  dateFinal: Date;
+  href: string;
+  isLegacy: boolean;
+  isUpdated: boolean;
+  readingTime?: string;
+  series?: Pick<SeriesCollectionItem, 'href' | 'title'>;
+  slug: string;
+  summary: string;
+  tags: Pick<TagsCollectionItem, 'href' | 'title'>[];
+  title: string;
+}
+
+export type PostTeaser = Pick<PostPreview, 'cover' | 'href' | 'title'>;

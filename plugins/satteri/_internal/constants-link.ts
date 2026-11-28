@@ -2,12 +2,13 @@ import { BlogPostInternalLinkTypes } from './constants';
 import type { BlogLinkType } from './types';
 
 const BlogLinkIdentifierRE = /([a-zA-Z0-9][a-zA-Z0-9-_]*)/;
+const BlogLinkHashIdRE = /([a-zA-Z0-9][a-zA-Z0-9-]*)/;
 export const BlogLinkResourceRE = BlogLinkIdentifierRE;
 export const BlogLinkResourceWrappedRE = new RegExp(
   `^${BlogLinkIdentifierRE.source}$`,
 );
 export const BlogLinkPostHashRE = new RegExp(
-  `((${BlogPostInternalLinkTypes.join('|')})-${BlogLinkIdentifierRE.source})`,
+  `((${BlogPostInternalLinkTypes.join('|')})-${BlogLinkHashIdRE.source})`,
 );
 export const BlogLinkWikiRE = new RegExp(
   `(${BlogLinkIdentifierRE.source}:)?(.+)`,

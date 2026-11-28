@@ -9,6 +9,7 @@ import {
   getBlogPostsCollectionSorted,
   getPostsRelatedCollection,
   getResourcesCollectionItem,
+  toPostPreview,
 } from '#/data/blog';
 import { singularOrPlural } from '#/lib/helper';
 import type { AdditionalPostSectionType, TreeLinkItem } from '#/types/blog';
@@ -74,8 +75,8 @@ function overrideComponents() {
 
 const { post } = Astro.props as Props;
 
-const postContent = await post.content();
-const { Content, headings } = postContent.artifact;
+const content = await post.content();
+const { Content, headings } = content.artifact;
 
 const collection: PostsCollectionItem[] = await getBlogPostsCollectionSorted();
 
@@ -105,12 +106,12 @@ let headingLinks: TreeLinkItem[] = headings
   }));
 
 const globalResourcesConsumed = await Promise.all(
-  postContent.resourcesConsumed.map(
+  content.resourcesConsumed.map(
     async (i) => await getResourcesCollectionItem(i),
   ),
 );
 
-for (const [href, label] of Object.entries(postContent.externalLinksConsumed)) {
+for (const [href, label] of Object.entries(content.externalLinksConsumed)) {
   globalResourcesConsumed.push({
     id: href,
     href,
@@ -181,7 +182,7 @@ finalHeadingLinks.push(...headingLinks);
   <Container supportsSearchIndex={true}>
     <ContainerConstrain prose={true} class="lg:gap-12">
       <HeadingFancy title={post.title} tag="h1" />
-      <PostsPreviewCardHeader client:load {post} />
+      <PostsPreviewCardHeader client:load post={toPostPreview(post)} />
 
       <PostIndexList
         postId={post.slugName}
@@ -237,7 +238,10 @@ finalHeadingLinks.push(...headingLinks);
           />
         )}
         {key === 'related' && (
-          <PostsPreviewGrid client:visible posts={relatedCollection} />
+          <PostsPreviewGrid
+            client:visible
+            posts={relatedCollection.map(toPostPreview)}
+          />
         )}
       </ContainerConstrain>
     </Container>

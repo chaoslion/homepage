@@ -21,6 +21,7 @@ import { getAboutCollection } from '#/data/about';
 import { getBlogPostsCollectionSorted, getTagsCollection } from '#/data/blog';
 import LayoutDefault from '#/layouts/Default.astro';
 import { anchorInline } from '#/lib/css';
+import { toImagePreview } from '#/lib/helper';
 import { siteConfig } from '#content';
 
 import galleryMain from './_assets/myself.jpg';
@@ -31,6 +32,7 @@ const avatarAuthorResized = await getImage({
   height: 40,
   width: 40,
 });
+const avatarAuthorPreview = toImagePreview(avatarAuthorResized);
 
 const optGalleryMain = await getImage({
   src: galleryMain,
@@ -40,6 +42,12 @@ const optGalleryMain = await getImage({
 });
 
 const postsCollection = await getBlogPostsCollectionSorted();
+// bento shuffles on the client, so it gets all posts but only what it shows
+const bentoCollection = postsCollection.map(({ cover, href, title }) => ({
+  cover: toImagePreview(cover),
+  href,
+  title,
+}));
 const firstPostDate = postsCollection.at(-1)?.date;
 const tagsCollection = await getTagsCollection();
 
@@ -96,7 +104,7 @@ let stats = [
   <HeadingFancy title="Q&A" />
 
   <div class="mx-auto max-w-3xl">
-    <ChatAuthor avatar={avatarAuthorResized} client:load>
+    <ChatAuthor avatar={avatarAuthorPreview} client:load>
       Hey! I've answered some questions you might have. Let's go.
     </ChatAuthor>
 
@@ -106,7 +114,7 @@ let stats = [
           <ChatYou client:load question={i.prompt} slug={`qa-${i.slug}`} />
           <ChatAuthor
             client:load
-            avatar={avatarAuthorResized}
+            avatar={avatarAuthorPreview}
             context={i.context}
           >
             <Content />
@@ -193,8 +201,8 @@ let stats = [
 
   <Bento
     client:load
-    feature={optGalleryMain}
-    collection={postsCollection}
+    feature={toImagePreview(optGalleryMain)}
+    collection={bentoCollection}
     maxPosts={6}
   >
     Stuck on a weird bug or building something fun? Say hi at{' '}

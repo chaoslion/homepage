@@ -18,6 +18,7 @@ import BaseSpinner from './Base/Spinner.svelte';
 
 import '../styles/main.css';
 
+import { toImagePreview } from '#/lib/helper';
 import type { Link } from '#/types/generic';
 import type { BaseProps } from '#/types/site';
 
@@ -148,7 +149,7 @@ let urlParts: Link[] = Astro.url.pathname
       <Container class="bg-base-200 py-2">
         <BaseFooterBio
           client:visible
-          avatar={profileImageAvatar}
+          avatar={toImagePreview(profileImageAvatar)}
           url={Astro.url}
         />
       </Container>

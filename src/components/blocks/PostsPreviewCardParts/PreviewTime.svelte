@@ -1,9 +1,9 @@
 <script lang="ts">
   import { dateString } from '#/lib/helper';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
 
   interface Props {
-    post: PostsCollectionItem;
+    post: PostPreview;
   }
 
   let { post }: Props = $props();
@@ -11,5 +11,7 @@
 
 <div class="card-actions text-xs">
   <span class="mr-auto">{dateString(post.date)}</span>
-  <span>{post.readingTime.text}</span>
+  {#if post.readingTime !== undefined}
+    <span>{post.readingTime}</span>
+  {/if}
 </div>

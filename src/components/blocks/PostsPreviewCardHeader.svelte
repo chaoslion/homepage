@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
 
   import PostsPreviewCard from './PostsPreviewCard.svelte';
   import {
@@ -10,7 +10,7 @@
   } from './PostsPreviewCardParts';
 
   interface Props {
-    post: PostsCollectionItem;
+    post: PostPreview;
   }
 
   let { post }: Props = $props();

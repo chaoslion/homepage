@@ -1,17 +1,13 @@
 <script lang="ts">
   import { Anchor } from '#/components/ui';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
   import { siteConfig } from '#content';
 
   import PostsPreviewCard from './PostsPreviewCard.svelte';
-  import {
-    PreviewCover,
-    PreviewSummary,
-    PreviewTime,
-  } from './PostsPreviewCardParts';
+  import { PreviewCover, PreviewSummary } from './PostsPreviewCardParts';
 
   interface Props {
-    post: PostsCollectionItem;
+    post: PostPreview;
   }
 
   let { post }: Props = $props();
@@ -28,7 +24,6 @@
       </figure>
     {/snippet}
 
-    <PreviewTime {post} />
     <h2 class="card-title group-hover:text-primary transition-colors">
       {post.title}
     </h2>

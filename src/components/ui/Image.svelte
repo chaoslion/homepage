@@ -1,10 +1,11 @@
 <script lang="ts">
-  import type { GetImageResult } from 'astro';
   import type { Attachment } from 'svelte/attachments';
   import type { ClassValue } from 'svelte/elements';
 
+  import type { ImagePreview } from '#/types/collections';
+
   interface Props {
-    src: GetImageResult;
+    src: ImagePreview;
     label: string;
     class?: ClassValue;
   }
@@ -32,7 +33,7 @@
   src={image.src}
   alt={label}
   class={['skeleton text-transparent', className]}
-  srcset={image.srcSet.values.length > 0 ? image.srcSet.attribute : undefined}
+  srcset={image.srcSet.attribute || undefined}
   {...image.attributes}
   {@attach removeSkeleton()}
 />

@@ -2,8 +2,8 @@
 import type { Page, PaginateFunction } from 'astro';
 
 import PostsPreviewGrid from '#/components/blocks/PostsPreviewGrid.svelte';
-import { Anchor, HeadingFancy, Icon } from '#/components/ui';
-import { getBlogPostsCollectionSorted } from '#/data/blog';
+import { Anchor, Icon } from '#/components/ui';
+import { getBlogPostsCollectionSorted, toPostPreview } from '#/data/blog';
 import LayoutPaginate from '#/layouts/Paginate.astro';
 import type { PostsCollectionItem } from '#/types/collections';
 import { siteConfig } from '#content';
@@ -53,5 +53,5 @@ const languageSwitchPost =
       </span>
     </div>
   )}
-  <PostsPreviewGrid client:load posts={page.data} />
+  <PostsPreviewGrid client:load posts={page.data.map(toPostPreview)} />
 </LayoutPaginate>

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Anchor, Badge } from '#/components/ui';
   import { dateString } from '#/lib/helper';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
 
   interface Props {
-    post: PostsCollectionItem;
+    post: PostPreview;
   }
 
   let { post }: Props = $props();

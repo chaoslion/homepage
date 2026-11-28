@@ -1,41 +1,39 @@
+import type { Point } from 'satteri';
+
 import { BlogPluginDataKey } from './constants';
 import { BlogLinkResourceWrappedRE } from './constants-link';
-import type { BlogLinkResourceProps, BlogPluginData } from './types';
+import type {
+  BlogLinkResourceProps,
+  BlogPluginData,
+  BlogSourceLocation,
+  RawParagraphBlock,
+} from './types';
 
 export function getFrontmatter(ctx: any): BlogPluginData {
   ctx.data.astro.frontmatter[BlogPluginDataKey] ??= {
     externalLinksConsumed: {} as Record<string, string>,
-    hashConsumed: [] as string[],
-    hashProduced: [] as string[],
+    externalLinksConsumedFirst: {} as Record<string, BlogSourceLocation>,
+    rawParagraphBlocks: [] as RawParagraphBlock[],
+    resourceConsumedFirst: {} as Record<string, BlogSourceLocation>,
     resourcesConsumed: [] as string[],
   } satisfies BlogPluginData;
 
   return ctx.data.astro.frontmatter[BlogPluginDataKey] as BlogPluginData;
 }
 
-export function trackHashProduced(frontmatter: BlogPluginData, id: string) {
-  if (!frontmatter.hashProduced.includes(id)) {
-    frontmatter.hashProduced.push(id);
-  }
-}
-
-export function trackHashConsumed(frontmatter: BlogPluginData, id: string) {
-  if (!frontmatter.hashConsumed.includes(id)) {
-    frontmatter.hashConsumed.push(id);
-  }
-}
-
 export function trackExternalLinkConsumed(
   frontmatter: BlogPluginData,
   href: string,
   label: string,
+  location: Point,
 ) {
   if (!frontmatter.externalLinksConsumed[href]) {
     frontmatter.externalLinksConsumed[href] = label;
   }
+  keepEarliestLocation(frontmatter.externalLinksConsumedFirst, href, location);
 }
 
-export function trackGlobalResourceConsumed(
+export function trackResourceConsumed(
   frontmatter: BlogPluginData,
   resourceId: string,
 ) {
@@ -48,6 +46,45 @@ export function trackGlobalResourceConsumed(
   }
 }
 
+export function trackRawParagraphBlob(
+  frontmatter: BlogPluginData,
+  blob: string,
+  location: Point,
+) {
+  frontmatter.rawParagraphBlocks.push({
+    text: blob,
+    line: location.line,
+    column: location.column,
+  });
+}
+
+export function compareSourcePoints(
+  a: BlogSourceLocation,
+  b: BlogSourceLocation,
+): number {
+  return a.line - b.line || a.column - b.column;
+}
+
+export function trackResourceLink(
+  frontmatter: BlogPluginData,
+  resourceId: string,
+  location: Point,
+) {
+  keepEarliestLocation(frontmatter.resourceConsumedFirst, resourceId, location);
+}
+
+function keepEarliestLocation(
+  map: Record<string, BlogSourceLocation>,
+  key: string,
+  location: Point,
+) {
+  const point = { line: location.line, column: location.column };
+  const current = map[key];
+  if (!current || compareSourcePoints(point, current) < 0) {
+    map[key] = point;
+  }
+}
+
 export function resolveResourceFromMatch(
   _node: any,
   _ctx: any,
@@ -57,7 +94,7 @@ export function resolveResourceFromMatch(
 ): BlogLinkResourceProps {
   const [, resourceId] = match as [string, string];
   if (track) {
-    trackGlobalResourceConsumed(frontmatter, resourceId);
+    trackResourceConsumed(frontmatter, resourceId);
   }
   return { resourceId };
 }

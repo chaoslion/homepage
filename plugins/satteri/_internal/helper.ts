@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import string from '@poppinss/string';
 
-import { parseAndTrackResource, trackHashProduced } from './frontmatter';
+import { parseAndTrackResource } from './frontmatter';
 import {
   type BlogLinkResourceProps,
   type BlogPluginData,
@@ -44,7 +44,7 @@ export function generateBlogPostInternalLink(
   id: string,
   slugify: boolean = true,
 ): string {
-  return `${type}-${slugify ? string.slug(id, { lower: true, strict: true }).replace('_', '-') : id}`;
+  return `${type}-${slugify ? string.slug(id.replaceAll('_', '-'), { lower: true, strict: true }) : id}`;
 }
 
 export function nodeOptionalTextLabel(
@@ -91,20 +91,6 @@ export function nodeExpectAttribute(node: any, ctx: any, name: string): string {
   const value = nodeOptionalAttribute(node, name);
   if (!value) throw new ErrorBlogRequiredAttribute(node, ctx, name);
   return value;
-}
-
-export function nodeOptionalIdAttribute(
-  node: any,
-  frontmatter: BlogPluginData,
-  type: BlogPostInternalLinkType,
-): string | undefined {
-  const id = nodeOptionalAttribute(node, 'id');
-  if (id) {
-    const finalId = generateBlogPostInternalLink(type, id);
-    trackHashProduced(frontmatter, finalId);
-    return finalId;
-  }
-  return undefined;
 }
 
 export function nodeExpectResourceAttribute(

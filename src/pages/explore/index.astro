@@ -37,7 +37,7 @@ const postsCollectionByCategory: CategoriesCollectionPosts[] =
       category: item,
       posts: posts.length,
       readingTimeSum: posts.reduce(
-        (acc, item) => acc + item.readingTime.minutes,
+        (acc, item) => acc + (item.readingTime?.minutes ?? 0),
         0,
       ),
     };

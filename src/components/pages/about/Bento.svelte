@@ -1,20 +1,19 @@
 <script lang="ts">
-  import type { GetImageResult } from 'astro';
   import { onMount, type Snippet } from 'svelte';
 
   import { Anchor, Grid, Icon, Image } from '#/components/ui';
   import { shuffleCollection } from '#/lib/helper';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { ImagePreview, PostTeaser } from '#/types/collections';
   import { siteConfig } from '#content';
 
   interface Props {
-    collection: PostsCollectionItem[];
+    collection: PostTeaser[];
     maxPosts: number;
-    feature: GetImageResult;
+    feature: ImagePreview;
     children: Snippet;
   }
   const { collection, maxPosts, feature, children }: Props = $props();
-  let randomCollection: PostsCollectionItem[] = $state([]);
+  let randomCollection: PostTeaser[] = $state([]);
 
   function shuffleCollectionSlice() {
     randomCollection = shuffleCollection([...collection]).slice(0, maxPosts);

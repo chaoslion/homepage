@@ -3,8 +3,9 @@ import { getResourcesCollectionItem } from '#/data/blog';
 import AnchorResource from '#/layouts/Post/AnchorResource.svelte';
 import type { BlogLinkPropsInternalResource } from '#plugins-satteri';
 
-const { label, resourceId } = Astro.props as BlogLinkPropsInternalResource;
+const { label, plain, resourceId } =
+  Astro.props as BlogLinkPropsInternalResource;
 const resource = await getResourcesCollectionItem(resourceId);
 ---
 
-<AnchorResource {resource} {label} />
+{plain ? resource.label : <AnchorResource {resource} {label} />}

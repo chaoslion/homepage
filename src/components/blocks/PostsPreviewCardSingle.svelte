@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Anchor } from '#/components/ui';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
   import { siteConfig } from '#content';
 
   import PostsPreviewCard from './PostsPreviewCard.svelte';
@@ -13,7 +13,7 @@
   } from './PostsPreviewCardParts';
 
   interface Props {
-    post: PostsCollectionItem;
+    post: PostPreview;
     bare?: boolean;
   }
 

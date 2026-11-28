@@ -7,8 +7,8 @@ import {
   getFrontmatter,
   resolveResourceFromMatch,
   trackExternalLinkConsumed,
-  trackHashConsumed,
-  trackHashProduced,
+  trackRawParagraphBlob,
+  trackResourceLink,
 } from './_internal/frontmatter';
 import {
   ErrorBlogInvalidNode,
@@ -17,7 +17,6 @@ import {
   nodeExpectResourceAttribute,
   nodeExpectTextLabel,
   nodeLinkTextLabel,
-  nodeOptionalIdAttribute,
 } from './_internal/helper';
 import { MathInlineAsciiMathPrefix, renderMathJax } from './_internal/math';
 import {
@@ -33,7 +32,18 @@ function checkBlogPost(blogPath: string, ctx: any): boolean {
 export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
   defineMdastPlugin({
     name: 'custom-plugin-blog',
-    options: { position: true },
+    options: {
+      position: true,
+    },
+    text(node, ctx) {
+      if (!checkBlogPost(blogPath, ctx)) return;
+      const frontmatter = getFrontmatter(ctx);
+      const parentType = ctx.parent(node)?.type;
+      const grandParentType = ctx.parent(ctx.parent(node))?.type;
+      if (grandParentType === 'root' && parentType == 'paragraph') {
+        trackRawParagraphBlob(frontmatter, node.value, node.position!.start);
+      }
+    },
     image(node, ctx) {
       if (!checkBlogPost(blogPath, ctx)) return;
       throw new ErrorBlogInvalidNode(node, ctx, 'image is not allowed');
@@ -42,19 +52,17 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
       if (!checkBlogPost(blogPath, ctx)) return;
       if (node.depth === 1)
         throw new ErrorBlogInvalidNode(node, ctx, 'heading h1 is not allowed');
-      const frontmatter = getFrontmatter(ctx);
       const label = nodeExpectTextLabel(node, ctx);
       const headingId = generateBlogPostInternalLink('section', label);
+
       ctx.setProperty(node, 'data', {
         hProperties: {
           id: headingId,
         },
       });
-      trackHashProduced(frontmatter, headingId);
     },
     async code(node, ctx) {
       if (!checkBlogPost(blogPath, ctx)) return;
-      const frontmatter = getFrontmatter(ctx);
       const lang = checkCodeLang(node, ctx);
       const isMathBlock = lang === 'math' || lang === 'asciimath';
       const metaProps: BlogCodeBlockProps = CodeBlockMetaStringSchema.parse(
@@ -70,7 +78,6 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
         });
       }
       if (metaProps?.id) {
-        trackHashProduced(frontmatter, metaProps.id);
         metaPropsAttributes.push({
           type: 'mdxJsxAttribute' as const,
           name: 'id',
@@ -124,7 +131,7 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
         ],
       };
     },
-    async math(node, ctx) {
+    math(node, ctx) {
       if (!checkBlogPost(blogPath, ctx)) return;
       throw new ErrorBlogInvalidNode(node, ctx, 'math is not allowed');
     },
@@ -182,7 +189,12 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
         }
         switch (linkType) {
           case 'external': {
-            trackExternalLinkConsumed(frontmatter, href, label ?? href);
+            trackExternalLinkConsumed(
+              frontmatter,
+              href,
+              label ?? href,
+              node.position!.start,
+            );
             return {
               type: 'mdxJsxTextElement',
               name: 'CustomLink',
@@ -209,7 +221,6 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
               BlogPostInternalLinkType,
               string,
             ];
-            trackHashConsumed(frontmatter, hashTarget);
             return {
               type: 'mdxJsxTextElement',
               name: 'CustomLinkHash',
@@ -241,6 +252,21 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
               frontmatter,
               linkPrefixMatch,
               true,
+            );
+            const plain =
+              !label &&
+              resourceProps.resourceId in frontmatter.resourceConsumedFirst;
+            if (plain) {
+              attributes.push({
+                type: 'mdxJsxAttribute' as const,
+                name: 'plain',
+                value: null,
+              });
+            }
+            trackResourceLink(
+              frontmatter,
+              resourceProps.resourceId,
+              node.position!.start,
             );
 
             return {
@@ -331,6 +357,33 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
       }
       throw new ErrorBlogInvalidNode(node, ctx, 'invalid link type');
     },
+    textDirective(node, ctx) {
+      if (!checkBlogPost(blogPath, ctx)) return;
+      const frontmatter = getFrontmatter(ctx);
+      switch (node.name) {
+        case 'res': {
+          const id = node.attributes?.id;
+          if (!id) {
+            throw new ErrorBlogInvalidNode(node, ctx, 'id is required');
+          }
+          trackResourceLink(frontmatter, id, node.position!.start);
+          return {
+            type: 'mdxJsxTextElement',
+            name: 'CustomLinkResource',
+            children: [],
+            attributes: [
+              {
+                type: 'mdxJsxAttribute',
+                name: 'resourceId',
+                value: id,
+              },
+            ],
+          };
+        }
+        default:
+          throw new ErrorBlogInvalidNode(node, ctx, 'invalid directive');
+      }
+    },
     leafDirective(node, ctx) {
       if (!checkBlogPost(blogPath, ctx)) return;
       const frontmatter = getFrontmatter(ctx);
@@ -345,7 +398,10 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
               value: label,
             },
           ];
-          const id = nodeOptionalIdAttribute(node, frontmatter, 'fig');
+          const rawId = node.attributes?.id;
+          const id = rawId
+            ? generateBlogPostInternalLink('fig', rawId)
+            : undefined;
           if (id) {
             commonAttributes.push({
               type: 'mdxJsxAttribute' as const,
@@ -387,6 +443,8 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
             attributes: [...commonAttributes],
           };
         }
+        default:
+          throw new ErrorBlogInvalidNode(node, ctx, 'invalid directive');
       }
     },
     containerDirective(node, ctx) {
@@ -412,6 +470,8 @@ export const pluginBlog = (blogPath: string, blogImagesDirectory?: string) =>
             ],
           };
         }
+        default:
+          throw new ErrorBlogInvalidNode(node, ctx, 'invalid directive');
       }
     },
   });

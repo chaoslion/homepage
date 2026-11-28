@@ -1,11 +1,11 @@
 <script lang="ts">
   import { Grid } from '#/components/ui';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
 
   import PostsPreviewCardSingle from './PostsPreviewCardSingle.svelte';
 
   interface Props {
-    posts: PostsCollectionItem[];
+    posts: PostPreview[];
   }
   let { posts }: Props = $props();
 </script>

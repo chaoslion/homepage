@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Anchor } from '#/components/ui';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
   import { siteConfig } from '#content';
 
   interface Props {
-    post: PostsCollectionItem;
+    post: PostPreview;
     limit?: boolean;
   }
 

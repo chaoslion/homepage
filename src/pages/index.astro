@@ -6,15 +6,28 @@ import PostsPreviewGridLatest from '#/components/blocks/PostsPreviewGridLatest.s
 import PostsPreviewGridSticky from '#/components/blocks/PostsPreviewGridSticky.svelte';
 import Hero from '#/components/pages/home/Hero.svelte';
 import TechStack from '#/components/pages/home/TechStack.svelte';
-import { Anchor, Grid, HeadingFancy, Icon } from '#/components/ui';
-import { getBlogPostsCollectionSorted } from '#/data/blog';
+import { Anchor, HeadingFancy, Icon } from '#/components/ui';
+import {
+  getBlogPostsCollectionSorted,
+  groupPostsBySeriesBurst,
+  toPostPreview,
+} from '#/data/blog';
 import LayoutDefault from '#/layouts/Default.astro';
 import { iconFlex } from '#/lib/css';
+import { toImagePreview } from '#/lib/helper';
 import type { PostsCollectionItem } from '#/types/collections';
 import { siteConfig } from '#content';
 
 const postsCollection: PostsCollectionItem[] =
   await getBlogPostsCollectionSorted();
+// filter on the server, so the islands only get the posts they show
+const stickyPosts = postsCollection
+  .filter((post) => post.sticky)
+  .slice(0, siteConfig.posts.stickyMax)
+  .map(toPostPreview);
+const latestGroups = groupPostsBySeriesBurst(postsCollection)
+  .slice(0, siteConfig.posts.latestMax)
+  .map((group) => group.map(toPostPreview));
 
 const profilePictureOpt = await getImage({
   src: profilePicture,
@@ -26,25 +39,21 @@ const profilePictureOpt = await getImage({
 ---
 
 <LayoutDefault supportsIndex={true}>
-  <Hero client:load slot="hero" profilePicture={profilePictureOpt} />
+  <Hero
+    client:load
+    slot="hero"
+    profilePicture={toImagePreview(profilePictureOpt)}
+  />
 
   <HeadingFancy title="Current tech stack" />
   <TechStack stack={siteConfig.techStack} />
 
   <HeadingFancy title="Featured posts" />
-  <PostsPreviewGridSticky
-    client:visible
-    posts={postsCollection}
-    limit={siteConfig.posts.stickyMax}
-  />
+  <PostsPreviewGridSticky client:visible posts={stickyPosts} />
 
   <HeadingFancy title="Latest posts" />
   <section>
-    <PostsPreviewGridLatest
-      client:visible
-      posts={postsCollection}
-      limit={siteConfig.posts.latestMax}
-    />
+    <PostsPreviewGridLatest client:visible groups={latestGroups} />
     <div class="mt-8 flex items-center justify-center gap-2">
       <Anchor href="/posts" class="btn btn-primary">
         Browse all

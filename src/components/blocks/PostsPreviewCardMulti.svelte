@@ -1,13 +1,13 @@
 <script lang="ts">
   import { Card } from '#/components/ui';
-  import type { PostsCollectionItem } from '#/types/collections';
+  import type { PostPreview } from '#/types/collections';
   import { siteConfig } from '#content';
 
   import Paginate from './Paginate.svelte';
   import PostsPreviewCardSingle from './PostsPreviewCardSingle.svelte';
 
   interface Props {
-    posts: PostsCollectionItem[];
+    posts: PostPreview[];
   }
 
   let { posts }: Props = $props();

@@ -1,6 +1,8 @@
 ---
+import { getEntry } from 'astro:content';
+
 import { AnchorTextInternal } from '#/components/ui';
-import { getBlogPostsCollection } from '#/data/blog';
+import { getBlogPostHref } from '#/data/blog';
 import AnchorPostHash from '#/layouts/Post/AnchorPostHash.svelte';
 import type {
   BlogLinkInternalPostHash,
@@ -10,8 +12,7 @@ import type {
 const { slug, hashTarget, hashType, hashId, label } =
   Astro.props as BlogLinkPropsInternalPost;
 
-const postsCollection = await getBlogPostsCollection();
-const post = postsCollection.get(slug);
+const post = await getEntry('blog-posts', slug);
 if (!post) {
   throw new Error(`No post found with slug ${slug}`);
 }
@@ -22,11 +23,11 @@ const hash: BlogLinkInternalPostHash | undefined = hashTarget
 ---
 
 {hash ? (
-  <AnchorPostHash href={post.href} {label} {...hash} />
+  <AnchorPostHash href={getBlogPostHref(slug)} {label} {...hash} />
 ) : (
   <AnchorTextInternal
-    href={post.href}
-    text={label ?? post.title}
+    href={getBlogPostHref(slug)}
+    text={label ?? post.data.title}
     icon="mdi--book-open-page-variant-outline"
     anchorClass="not-prose"
   />

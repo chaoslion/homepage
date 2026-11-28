@@ -1,6 +1,4 @@
 <script lang="ts">
-  import type { GetImageResult } from 'astro';
-
   import {
     Anchor,
     Icon,
@@ -8,11 +6,12 @@
     NavMenuItem,
     SocialList,
   } from '#/components/ui';
+  import type { ImagePreview } from '#/types/collections';
   import type { NavLink, SocialLink } from '#/types/site';
   import { siteConfig } from '#content';
 
   interface Props {
-    avatar: GetImageResult;
+    avatar: ImagePreview;
     url: URL;
   }
   let { avatar, url }: Props = $props();

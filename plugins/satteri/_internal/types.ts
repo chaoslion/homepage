@@ -23,7 +23,9 @@ export interface BlogLinkResourceProps {
 }
 
 export interface BlogLinkPropsInternalResource
-  extends LinkPropsCommon, BlogLinkResourceProps {}
+  extends LinkPropsCommon, BlogLinkResourceProps {
+  plain?: boolean;
+}
 export interface BlogLinkPropsInternalPost extends LinkPropsCommon {
   slug: string;
   hashTarget?: string;
@@ -54,10 +56,20 @@ export interface BlogCodeBlockProps {
   label?: string;
 }
 
+export interface BlogSourceLocation {
+  line: number;
+  column: number;
+}
+
+export interface RawParagraphBlock extends BlogSourceLocation {
+  text: string;
+}
+
 // only use basic datatypes because we cross boundary from satteri to astro
 export interface BlogPluginData {
-  resourcesConsumed: string[];
   externalLinksConsumed: Record<string, string>;
-  hashConsumed: string[];
-  hashProduced: string[];
+  externalLinksConsumedFirst: Record<string, BlogSourceLocation>;
+  rawParagraphBlocks: RawParagraphBlock[];
+  resourceConsumedFirst: Record<string, BlogSourceLocation>;
+  resourcesConsumed: string[];
 }

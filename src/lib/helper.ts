@@ -1,3 +1,7 @@
+import type { GetImageResult } from 'astro';
+
+import type { ImagePreview } from '#/types/collections';
+
 export function singularOrPlural(
   count: number,
   singular: string,
@@ -25,4 +29,12 @@ export function windowStart(
   size: number,
 ): number {
   return Math.max(0, Math.min(current - Math.floor(size / 2), total - size));
+}
+
+export function toImagePreview(image: GetImageResult): ImagePreview {
+  return {
+    src: image.src,
+    srcSet: { attribute: image.srcSet.attribute },
+    attributes: image.attributes,
+  };
 }

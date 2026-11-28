@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { GetImageResult, ImageMetadata } from 'astro';
+  import type { ImageMetadata } from 'astro';
 
   import {
     Anchor,
@@ -8,10 +8,11 @@
     HeadingFlip,
     Image,
   } from '#/components/ui';
+  import type { ImagePreview } from '#/types/collections';
   import { siteConfig } from '#content';
 
   interface Props {
-    profilePicture: GetImageResult;
+    profilePicture: ImagePreview;
   }
   const { profilePicture }: Props = $props();
 </script>

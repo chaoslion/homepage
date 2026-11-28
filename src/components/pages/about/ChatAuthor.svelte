@@ -1,14 +1,14 @@
 <script lang="ts">
-  import type { GetImageResult } from 'astro';
   import type { Snippet } from 'svelte';
 
   import { Image } from '#/components/ui';
+  import type { ImagePreview } from '#/types/collections';
   import { siteConfig } from '#content';
 
   import Chat from './Chat.svelte';
 
   interface Props {
-    avatar: GetImageResult;
+    avatar: ImagePreview;
     context?: string;
     children: Snippet;
   }
