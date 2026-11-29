@@ -35,7 +35,7 @@ const macrosUnits = {
   meter: '{\\text{m}}',
   minute: '{\\text{min}}',
   ohm: '{\\Omega}',
-  percent: '{\\text{%}}',
+  percent: '{\\text{\\%}}',
   samples: '{\\text{Sa}}',
   sec: '{\\text{s}}',
   siemens: '{\\text{S}}',
