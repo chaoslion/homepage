@@ -43,3 +43,10 @@ assets-unarchive:
     archive=$(find . -type f -name "assets-*.tar.gz" -print0 | fzf --read0)
     tar -xvzf "$archive"
     rm "$archive"
+
+[private]
+deploy user host workspace:
+    scp dist.tar.gz {{ user }}@{{ host }}:{{ workspace }}
+
+provision user host workspace: (deploy user host workspace)
+    ssh "{{ user }}"@"{{ host }}" 'bash -s' < content/deploy/provision.sh {{ workspace }}
