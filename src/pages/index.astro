@@ -49,7 +49,23 @@ const profilePictureOpt = await getImage({
   <TechStack stack={siteConfig.techStack} />
 
   <HeadingFancy title="Featured posts" />
-  <PostsPreviewGridSticky client:visible posts={stickyPosts} />
+  <section>
+    <div role="alert" class="alert alert-info alert-soft">
+      <Icon name="mdi--translate" size="md" />
+      <span>
+        Posts from before {siteConfig.posts.legacyCutoff.getFullYear()} are in
+        German.{' '}
+        <Anchor
+          href={`posts/${siteConfig.posts.legacyCutoffPost}`}
+          class="link"
+        >
+          Here's why the blog switched to English.
+        </Anchor>
+      </span>
+    </div>
+
+    <PostsPreviewGridSticky class="mt-4" client:visible posts={stickyPosts} />
+  </section>
 
   <HeadingFancy title="Latest posts" />
   <section>

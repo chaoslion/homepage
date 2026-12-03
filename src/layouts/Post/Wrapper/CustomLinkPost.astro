@@ -22,13 +22,15 @@ const hash: BlogLinkInternalPostHash | undefined = hashTarget
   : undefined;
 ---
 
-{hash ? (
-  <AnchorPostHash href={getBlogPostHref(slug)} {label} {...hash} />
-) : (
-  <AnchorTextInternal
-    href={getBlogPostHref(slug)}
-    text={label ?? post.data.title}
-    icon="mdi--book-open-page-variant-outline"
-    anchorClass="not-prose"
-  />
-)}
+<span class:list={label && 'md:tooltip'} data-tip={label && post.data.title}>
+  {hash ? (
+    <AnchorPostHash href={getBlogPostHref(slug)} {label} {...hash} />
+  ) : (
+    <AnchorTextInternal
+      href={getBlogPostHref(slug)}
+      text={label ?? post.data.title}
+      icon="mdi--book-open-page-variant-outline"
+      anchorClass="not-prose"
+    />
+  )}
+</span>

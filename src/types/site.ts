@@ -47,6 +47,7 @@ interface PostsConfig {
   latestMax: number;
   introLabel: (legacy: boolean) => string | undefined;
   legacyCutoff: Date;
+  legacyCutoffPost: string;
   maxRelated: number;
   maxSummary: number;
   maxTOCDepth: number;

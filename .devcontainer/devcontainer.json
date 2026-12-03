@@ -1,6 +1,6 @@
 {
   "name": "Blog",
-  "dockerComposeFile": "../docker-compose.yaml",
+  "dockerComposeFile": "../compose.yaml",
   "service": "main",
   "workspaceFolder": "/workspace",
   "remoteEnv": {

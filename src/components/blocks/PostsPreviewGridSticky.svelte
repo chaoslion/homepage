@@ -1,17 +1,19 @@
 <script lang="ts">
+  import type { ClassValue } from 'svelte/elements';
+
   import { Grid } from '#/components/ui';
   import type { PostPreview } from '#/types/collections';
 
   import PostsPreviewCardSticky from './PostsPreviewCardSticky.svelte';
 
   interface Props {
-    // already filtered and limited on the server
     posts: PostPreview[];
+    class?: ClassValue;
   }
-  let { posts }: Props = $props();
+  let { posts, class: className }: Props = $props();
 </script>
 
-<Grid>
+<Grid class={className}>
   {#each posts as post (post.slug)}
     <PostsPreviewCardSticky {post} />
   {/each}

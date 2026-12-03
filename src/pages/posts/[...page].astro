@@ -25,7 +25,6 @@ interface Props {
 }
 const { page } = Astro.props as Props;
 
-// Explain the German legacy posts once, on the first page only.
 const languageSwitchPost =
   page.currentPage === 1
     ? (await getBlogPostsCollectionSorted()).find(
@@ -41,17 +40,5 @@ const languageSwitchPost =
   title="Posts"
   breadcrumbs={['Posts']}
 >
-  {languageSwitchPost && (
-    <div role="alert" class="alert alert-info alert-soft">
-      <Icon name="mdi--translate" size="md" />
-      <span>
-        Posts from before {siteConfig.posts.legacyCutoff.getFullYear()} are in
-        German.{' '}
-        <Anchor href={languageSwitchPost.href} class="link">
-          Here's why the blog switched to English.
-        </Anchor>
-      </span>
-    </div>
-  )}
   <PostsPreviewGrid client:load posts={page.data.map(toPostPreview)} />
 </LayoutPaginate>
