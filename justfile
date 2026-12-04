@@ -13,7 +13,8 @@ preview:
 clean:
     rm -rf dist* .astro
 
-build-deploy: clean build
+build-deploy: clean
+    ASSETS_PREFIX=https://assets.alex.jaehnel.info just build
     cp package.json dist/package.json
     cd dist && pnpm install --prod && tar -czf ../dist.tar.gz .
 

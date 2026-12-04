@@ -34,7 +34,7 @@ export default defineConfig({
   }),
   // session: { driver: "redis", options: { url: process.env.REDIS_URL } },
   build: {
-    assetsPrefix: !isDev ? 'https://assets.alex.jaehnel.info' : undefined,
+    assetsPrefix: process.env.ASSETS_PREFIX || undefined,
   },
   devToolbar: {
     enabled: false,
